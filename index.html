@@ -11,6 +11,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS (XLSX) untuk Export Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap');
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
@@ -271,6 +273,10 @@
                         <div class="p-2 bg-gradient-to-tr from-purple-600 to-blue-600 text-white rounded-xl shadow-md"><i class="fa-solid fa-list-check text-xs"></i></div>
                         <h2 class="text-xs font-black text-slate-800 uppercase tracking-wide">Riwayat & Filter Aktivitas</h2>
                     </div>
+                    <!-- Tombol Download Excel -->
+                    <button onclick="exportHistoryToExcel()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:opacity-95 text-white text-[10px] font-black px-3.5 py-2 rounded-xl shadow-md flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-file-excel text-xs"></i> Download Excel
+                    </button>
                 </div>
 
                 <div class="glass-card rounded-[2rem] p-4 shadow-lg space-y-3">
@@ -280,6 +286,11 @@
                     </div>
 
                     <div class="grid grid-cols-1 gap-2.5">
+                        <div>
+                            <label class="block text-[9px] font-black text-slate-400 uppercase mb-1">Pilih Bulan</label>
+                            <input type="month" id="filter-history-month" onchange="renderActivities()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:border-purple-500">
+                        </div>
+
                         <div>
                             <label class="block text-[9px] font-black text-slate-400 uppercase mb-1">Pilih Trainer</label>
                             <select id="filter-history-trainer" onchange="renderActivities()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-purple-500">
@@ -344,6 +355,13 @@
                         <h2 class="text-xs font-black text-slate-800 uppercase tracking-wide">Grafik Aktivitas Per Trainer</h2>
                     </div>
                 </div>
+
+                <!-- Filter Bulan untuk Grafik -->
+                <div class="glass-card rounded-2xl p-3 flex items-center justify-between shadow-md">
+                    <span class="text-[10px] font-black text-slate-700 uppercase"><i class="fa-solid fa-calendar-days text-purple-600 mr-1"></i> Filter Bulan Grafik:</span>
+                    <input type="month" id="filter-chart-month" onchange="renderCharts()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-purple-500">
+                </div>
+
                 <div class="grid grid-cols-2 gap-2 text-[9px] font-black glass-card p-3.5 rounded-2xl shadow-lg">
                     <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-lg bg-orange-500 inline-block shadow-sm"></span> In Class (NEW) [Target: 8]</div>
                     <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-lg bg-purple-600 inline-block shadow-sm"></span> In Class (Exist) [Target: 8]</div>
@@ -362,6 +380,13 @@
                         <h2 class="text-xs font-black text-slate-800 uppercase tracking-wide">Target & Pencapaian Per Trainer</h2>
                     </div>
                 </div>
+
+                <!-- Filter Bulan untuk Target -->
+                <div class="glass-card rounded-2xl p-3 flex items-center justify-between shadow-md">
+                    <span class="text-[10px] font-black text-slate-700 uppercase"><i class="fa-solid fa-calendar-days text-purple-600 mr-1"></i> Filter Bulan Target:</span>
+                    <input type="month" id="filter-target-month" onchange="renderTargetStats()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-purple-500">
+                </div>
+
                 <p class="text-[11px] text-slate-500 font-semibold bg-white/80 backdrop-blur-md p-3 rounded-2xl border border-slate-200/60 shadow-sm"><i class="fa-solid fa-circle-info text-purple-600 mr-1"></i> Rincian angka kegiatan, persentase pencapaian target, dan jumlah total peserta masing-masing trainer.</p>
                 
                 <div id="trainer-stats-summary-container" class="space-y-3.5"></div>
@@ -509,6 +534,14 @@
             return new Intl.DateTimeFormat('en-CA', options).format(new Date());
         }
 
+        function getWIBMonthString() {
+            const options = { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit' };
+            const parts = new Intl.DateTimeFormat('en-CA', options).formatToParts(new Date());
+            const year = parts.find(p => p.type === 'year').value;
+            const month = parts.find(p => p.type === 'month').value;
+            return `${year}-${month}`;
+        }
+
         function formatDisplayDate(dateStr) {
             if (!dateStr) return "-";
             try {
@@ -523,7 +556,12 @@
         }
 
         window.onload = function() {
+            const currentMonth = getWIBMonthString();
             document.getElementById('act-date').value = getWIBDateString();
+            document.getElementById('filter-history-month').value = currentMonth;
+            document.getElementById('filter-chart-month').value = currentMonth;
+            document.getElementById('filter-target-month').value = currentMonth;
+
             const submitBtn = document.getElementById('submit-act-btn');
             submitBtn.disabled = true;
             submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
@@ -923,6 +961,7 @@
         }
 
         function resetHistoryFilter() {
+            document.getElementById('filter-history-month').value = getWIBMonthString();
             document.getElementById('filter-history-trainer').value = '';
             document.getElementById('filter-history-type').value = '';
             renderActivities();
@@ -930,6 +969,7 @@
 
         function renderActivities() {
             const container = document.getElementById('activity-list');
+            const filterMonth = document.getElementById('filter-history-month').value;
             const filterTrainerId = document.getElementById('filter-history-trainer').value;
             const filterType = document.getElementById('filter-history-type').value;
             
@@ -944,6 +984,7 @@
             let dateParticipantMap = {};
 
             const filtered = activities.filter(act => {
+                if (filterMonth && !act.date.startsWith(filterMonth)) return false;
                 if (filterTrainerId && act.trainerId !== filterTrainerId) return false;
                 if (filterType && !(act.details || []).some(d => d.type === filterType)) return false;
                 return true;
@@ -979,7 +1020,6 @@
                 if (!filterType || (act.details || []).some(d => d.type === filterType)) totalFilteredActs++;
 
                 const formattedDate = formatDisplayDate(act.date);
-                
                 const attendanceLabel = '<span class="text-emerald-600 font-bold"><i class="fa-solid fa-circle-check"></i> Sudah Absen</span>';
 
                 const deleteButtonHtml = currentRole === 'admin' ? `
@@ -1029,6 +1069,51 @@
             document.getElementById('summary-total-participants').innerText = totalFilteredParticipants + " Orang";
         }
 
+        function exportHistoryToExcel() {
+            const filterMonth = document.getElementById('filter-history-month').value;
+            const filterTrainerId = document.getElementById('filter-history-trainer').value;
+            const filterType = document.getElementById('filter-history-type').value;
+
+            const filtered = activities.filter(act => {
+                if (filterMonth && !act.date.startsWith(filterMonth)) return false;
+                if (filterTrainerId && act.trainerId !== filterTrainerId) return false;
+                if (filterType && !(act.details || []).some(d => d.type === filterType)) return false;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                alert("Tidak ada data riwayat yang sesuai dengan filter untuk di-download.");
+                return;
+            }
+
+            let excelData = [];
+            filtered.forEach(act => {
+                const trainer = trainers.find(t => t.id === act.trainerId) || { name: 'Unknown', code: '-', city: '-', role: '-', spv: '-' };
+                (act.details || []).forEach(d => {
+                    if (filterType && d.type !== filterType) return;
+                    excelData.push({
+                        "Tanggal": act.date,
+                        "Nama Trainer": trainer.name,
+                        "Sales Code": trainer.code,
+                        "Kota": trainer.city,
+                        "Jabatan": trainer.role,
+                        "SPV Trainer": trainer.spv,
+                        "Status Absen": act.attendance,
+                        "Jenis Aktivitas": d.type,
+                        "Jumlah Peserta": d.participants,
+                        "Keterangan Materi": d.materi
+                    });
+                });
+            });
+
+            const worksheet = XLSX.utils.json_to_sheet(excelData);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Riwayat Aktivitas");
+
+            const fileName = `Rekap_Riwayat_Trainer_${filterMonth || 'Semua_Bulan'}.xlsx`;
+            XLSX.writeFile(workbook, fileName);
+        }
+
         function renderDatabaseTrainer() {
             const tbody = document.getElementById('db-trainer-tbody');
             const keyword = document.getElementById('db-search-input').value.toLowerCase();
@@ -1069,6 +1154,7 @@
             chartInstances.forEach(chart => chart.destroy());
             chartInstances = [];
             const individualChartsContainer = document.getElementById('individual-charts-container');
+            const filterMonth = document.getElementById('filter-chart-month').value;
             individualChartsContainer.innerHTML = '';
 
             trainers.forEach((t) => {
@@ -1089,7 +1175,8 @@
                 const canvasEl = document.getElementById(`canvas-${t.id}`);
                 if (!canvasEl) return;
                 let actNew = 0, actExist = 0, actTandem = 0, actCoaching = 0;
-                activities.filter(a => a.trainerId === t.id).forEach(a => {
+                
+                activities.filter(a => a.trainerId === t.id && (!filterMonth || a.date.startsWith(filterMonth))).forEach(a => {
                     (a.details || []).forEach(d => {
                         if (d.type.includes("NEW")) actNew++;
                         else if (d.type.includes("Existing")) actExist++;
@@ -1149,6 +1236,7 @@
 
         function renderTargetStats() {
             const summaryContainer = document.getElementById('trainer-stats-summary-container');
+            const filterMonth = document.getElementById('filter-target-month').value;
             if (!summaryContainer) return;
             summaryContainer.innerHTML = '';
 
@@ -1156,7 +1244,7 @@
                 let actNew = 0, actExist = 0, actTandem = 0, actCoaching = 0;
                 let partNew = 0, partExist = 0, partTandem = 0, partCoaching = 0;
 
-                activities.filter(a => a.trainerId === t.id).forEach(a => {
+                activities.filter(a => a.trainerId === t.id && (!filterMonth || a.date.startsWith(filterMonth))).forEach(a => {
                     (a.details || []).forEach(d => {
                         if (d.type.includes("NEW")) { actNew++; partNew += (d.participants || 0); }
                         else if (d.type.includes("Existing")) { actExist++; partExist += (d.participants || 0); }
